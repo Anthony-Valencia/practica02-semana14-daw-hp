@@ -1,0 +1,80 @@
+version: '3.9'
+
+services:
+  # ================= BASE DE DATOS AUTH =================
+  auth-db:
+    image: postgres:15-alpine
+    container_name: auth-db
+    environment:
+      POSTGRES_DB: authdb
+      POSTGRES_USER: authuser
+      POSTGRES_PASSWORD: authpass
+    volumes:
+      - auth-data:/var/lib/postgresql/data
+    ports:
+      - "5433:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U authuser -d authdb"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  # ================= SERVICIO AUTH =================
+  auth-service:
+    build: ./auth-service
+    container_name: auth-service
+    ports:
+      - "8001:8000"
+    environment:
+      - DB_NAME=authdb
+      - DB_USER=authuser
+      - DB_PASSWORD=authpass
+      - DB_HOST=auth-db
+      - DB_PORT=5432
+      - JWT_SECRET=dev-secret-change-in-prod
+      - JWT_EXP_HOURS=1
+      - DEBUG=True
+    depends_on:
+      auth-db:
+        condition: service_healthy
+
+  # ================= BASE DE DATOS CATALOG (Para tu compañero) =================
+  catalog-db:
+    image: postgres:15-alpine
+    container_name: catalog-db
+    environment:
+      POSTGRES_DB: catalogdb
+      POSTGRES_USER: cataloguser
+      POSTGRES_PASSWORD: catalogpass
+    volumes:
+      - catalog-data:/var/lib/postgresql/data
+    ports:
+      - "5434:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U cataloguser -d catalogdb"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  # ================= SERVICIO CATALOG (Para tu compañero) =================
+  catalog-service:
+    build: ./catalog-service
+    container_name: catalog-service
+    ports:
+      - "8002:8000"
+    environment:
+      - DB_NAME=catalogdb
+      - DB_USER=cataloguser
+      - DB_PASSWORD=catalogpass
+      - DB_HOST=catalog-db
+      - DB_PORT=5432
+      - JWT_SECRET=dev-secret-change-in-prod
+      - AUTH_SERVICE_URL=http://auth-service:8000
+      - DEBUG=True
+    depends_on:
+      catalog-db:
+        condition: service_healthy
+
+volumes:
+  auth-data:
+  catalog-data:
