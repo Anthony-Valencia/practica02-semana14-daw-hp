@@ -1,0 +1,9 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: auth-config
+  namespace: farmacia
+data:
+  DEBUG: "0"
+  ALLOWED_HOSTS: "*"
+  DJANGO_SECRET_KEY: "change-me"
